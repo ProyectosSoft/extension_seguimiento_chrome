@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opciones - EFFI Seguimientos</title><link rel="stylesheet" href="options.css"></head>
+<body><main><h1>Configuración de EFFI Seguimientos</h1>
+<p>Completa las rutas y selectores CSS de tu instalación de Effi. Esta configuración es necesaria para automatizar la consulta y el llenado de CRM.</p>
+<form id="settings">
+<label>URL del módulo Empresas<input name="companiesUrl" placeholder="https://.../empresas"></label>
+<label>URL del módulo CRM - Seguimientos<input name="crmUrl" value="https://effi.com.co/app/seguimiento_comercial" placeholder="https://effi.com.co/app/seguimiento_comercial"></label>
+<label>Selector CSS de mensajes/conversación (opcional)<input name="messageSelector" placeholder=".chat-message"></label>
+<label>Selector CSS del nombre del cliente en Effichat<input name="customerNameSelector" placeholder="Selector del encabezado/nombre del chat"></label>
+<label>Selector CSS de búsqueda de empresa<input name="companySearchSelector" placeholder="input[name='...']"></label>
+<label>Selector CSS del documento ROOT<input name="rootDocumentSelector" placeholder=".root-document"></label>
+<label>Selector CSS del tercero en CRM<input name="crmThirdPartySelector" placeholder="input[name='...']"></label>
+<label>Selector CSS del tipo de seguimiento<input name="crmTypeSelector" placeholder="select[name='...']"></label>
+<label>Selector CSS de descripción<input name="crmDescriptionSelector" placeholder="textarea[name='...']"></label>
+<label>Selector CSS del botón Guardar<input name="crmSaveSelector" placeholder="button..."></label>
+<label>Selector CSS del resumen del seguimiento<input name="crmSummarySelector" placeholder="input..."></label>
+<label>Selector CSS de alerta de próximo seguimiento<input name="crmNextAlertSelector" placeholder="input..."></label>
+<label>Selector CSS del canal de contacto<input name="crmChannelSelector" placeholder="select..."></label>
+<label>Selector CSS de descripción del canal<input name="crmChannelDescriptionSelector" placeholder="input..."></label>
+<label>Selector CSS de archivos adjuntos<input name="crmAttachmentsSelector" placeholder="input[type=file]..."></label>
+<label>Selector CSS del resultado del contacto<input name="crmContactResultSelector" placeholder="select..."></label>
+<label>Selector CSS de observación<input name="crmObservationSelector" placeholder="textarea..."></label>
+<label>Selector CSS de sucursal<input name="crmBranchSelector" placeholder="select..."></label>
+
+<button type="submit">Guardar configuración</button><span id="status"></span>
+</form><p class="warning">Por seguridad, esta versión no guarda automáticamente el seguimiento. Primero se debe validar la empresa, el tercero, el tipo y la descripción en Effi. La extensión puede preparar y completar campos identificados, pero nunca enviará el formulario automáticamente. La detección del nombre en Effichat requiere validar/configurar el selector CSS correspondiente.</p>
+</main><script src="options.js"></script></body></html>

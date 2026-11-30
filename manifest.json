@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "Grupo EFFI - Seguimientos Effichat",
+  "version": "0.6.29",
+  "description": "Asistente EFFI: desde la consola de Effichat prepara el seguimiento en el CRM (sin guardar).",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://effi.com.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://effi.com.co/app/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://effi.com.co/app/seguimiento_comercial*"
+      ],
+      "js": [
+        "effi-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://effi.com.co/app/seguimiento_comercial*"
+      ],
+      "js": [
+        "effi.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "EFFI Seguimientos"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "empresas.json",
+        "motivos.json",
+        "asesores.json"
+      ],
+      "matches": [
+        "https://effi.com.co/*"
+      ]
+    }
+  ]
+}
