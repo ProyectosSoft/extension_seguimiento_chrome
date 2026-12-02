@@ -68,3 +68,10 @@ v0.6.27: botón CRM azul oscuro cuando el panel está cerrado; azul iluminado (c
 v0.6.28: la plantilla de Observación guarda un borrador por chat (7 días): al volver a un chat se recupera lo que se llevaba escrito. Ya no se borra al cambiar el ID dentro del mismo chat.
 
 v0.6.29: el borrador de la plantilla dura 1 día; ID y nombre del cliente con el texto centrado.
+
+v0.7.0 (DEV): modo leads (COM_INS_07), fase 1: buscar el contacto del lead por celular, con semáforo. Apagado por defecto (botón «Modo leads» al final del panel de la consola). Solo LEE el CRM: no crea ni modifica nada; el flujo de seguimientos de atención al cliente no cambia.
+ - Busca en /app/tercero/contacto?celular=... (y ?whatsapp=...) con la sesión del usuario y vuelve a comparar el número de forma exacta (con o sin indicativo). Si hay un solo contacto, lee su último seguimiento en /app/seguimiento_comercial?tercero=...
+ - Semáforo (instructivo 4.2): no existe -> crear contacto; menos de 1 mes -> pasarlo al comercial encargado de ese seguimiento (se muestra su responsable); de 1 a 3 meses -> el instructivo no define la regla; más de 3 meses o sin seguimientos -> continuar y asignarse como responsable; varios contactos o lista de seguimientos con varias páginas -> revisar a mano.
+ - El número se toma del encabezado del chat o del nombre del chat si es un teléfono; si no, se escribe a mano.
+ - Archivos: lead.js (lógica y lectura del HTML del CRM, probada con capturas reales), cambios en content.js, styles.css y manifest.json (nombre «(DEV)» y versión 0.7.0).
+ - Pendiente de confirmar en el CRM real: el parámetro ?whatsapp= del filtro, el tamaño de página del listado de seguimientos y la regla de 1 a 3 meses.
