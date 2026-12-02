@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Grupo EFFI - Seguimientos Effichat",
-  "version": "0.6.29",
+  "name": "Grupo EFFI - Seguimientos Effichat (DEV)",
+  "version": "0.7.0",
   "description": "Asistente EFFI: desde la consola de Effichat prepara el seguimiento en el CRM (sin guardar).",
   "permissions": [
     "storage"
@@ -18,6 +18,7 @@
         "https://effi.com.co/app/*"
       ],
       "js": [
+        "lead.js",
         "content.js"
       ],
       "css": [

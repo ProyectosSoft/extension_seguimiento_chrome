@@ -227,6 +227,74 @@
     const root=document.getElementById('effi-followup-root'); if(!root) return;
     const t=detectTheme(); if(root.getAttribute('data-effi-theme')!==t) root.setAttribute('data-effi-theme',t);
   }
+  // ---- Modo leads (COM_INS_07): buscar el contacto del lead por celular y ver el semáforo. Apagado por defecto. Solo LEE el CRM: no crea ni modifica nada. ----
+  const LD=window.__effiLead;
+  let leadOn=false, leadBusy=false;
+  // Lectura del CRM con la sesión del usuario (misma idea que getDoc de effi.js).
+  async function fetchHtml(url){
+    const res=await fetch(url,{credentials:'include'});
+    if(!res.ok) throw Error('No se pudo consultar el CRM (HTTP '+res.status+').');
+    const html=await res.text();
+    if(/\/ingreso/.test(res.url)||(/type=["']password["']/i.test(html)&&!/<table/i.test(html))) throw Error('Tu sesión de Effi venció. Inicia sesión y vuelve a intentarlo.');
+    return html;
+  }
+  // 1) Contactos con ese número (por celular y por WhatsApp; el filtro del CRM es parcial, así que se vuelve a comparar exacto). 2) Si hay uno solo, su último seguimiento.
+  async function leadSearch(phone){
+    if(!LD) throw Error('Falta lead.js en la extensión.');
+    const d=LD.digits(phone); if(d.length<8) throw Error('Escribe un número de al menos 8 dígitos.');
+    const key=d.slice(-Math.min(10,d.length));
+    const [a,b]=await Promise.all([fetchHtml(LD.contactsUrl('celular',key)),fetchHtml(LD.contactsUrl('whatsapp',key)).catch(()=>'')]);
+    const seen=new Set(), all=[]; for(const c of [...LD.parseContacts(a),...LD.parseContacts(b)]) if(!seen.has(c.tercero)){seen.add(c.tercero); all.push(c);}
+    const matches=LD.matchContacts(all.filter(c=>c.vigente!=='0'),d);
+    const f=matches.length===1?LD.followupSummary(await fetchHtml(LD.followupsUrl(matches[0]))):null;
+    return {matches,f,t:LD.traffic(matches,f&&f.last&&f.last.fecha,Date.now(),f)};
+  }
+  // Teléfono completo del chat abierto, si Effichat lo muestra junto al nombre del encabezado (como chatPhoneKey, pero con todos los dígitos).
+  function chatPhoneFull(){
+    const nameEl=document.querySelector('span.user-profile-show.name_from.text-reset.cursor-pointer');
+    if(!nameEl||!nameEl.getClientRects().length) return '';
+    const nr=nameEl.getBoundingClientRect(), root=document.getElementById('effi-followup-root');
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;return (!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||(root&&root.contains(p)))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;}});
+    const rg=document.createRange(); let n;
+    while((n=w.nextNode())){
+      if(!/\d{8}/.test(n.nodeValue.replace(/\s/g,''))) continue; rg.selectNodeContents(n); const r=rg.getBoundingClientRect();
+      if(r.width&&r.top>=nr.top-40&&r.bottom<=nr.bottom+40&&r.left>=nr.left-80){ const m=/\d[\d ()+-]{6,18}\d/.exec(n.nodeValue); if(m){ const d=LD.digits(m[0]); if(d.length>=8&&d.length<=15) return d; } }
+    }
+    return '';
+  }
+  // Número probable del lead: el del encabezado del chat o, si el contacto no está guardado y Effichat lo nombra por su número, el nombre del chat.
+  function leadPhoneGuess(){
+    const m=/\d[\d ()+-]{6,18}\d/.exec(document.getElementById('effi-person')?.value||detectedName||''), d=m?LD.digits(m[0]):'';
+    return chatPhoneFull()||(d.length>=8&&d.length<=15?d:'');
+  }
+  function leadPrefill(force){ const f=document.getElementById('effi-lead-phone'); if(f&&(force||!f.value.trim())) f.value=leadPhoneGuess(); }
+  function leadOnChatChange(){ const out=document.getElementById('effi-lead-result'); if(out){out.textContent=''; out.className='effi-lead-result';} leadPrefill(true); }
+  function renderLead(r){
+    const out=document.getElementById('effi-lead-result'); if(!out) return; out.textContent='';
+    out.className='effi-lead-result effi-lead-'+r.t.level; out.append(el('div',{class:'effi-lead-title'},r.t.title),el('div',{class:'effi-lead-hint'},r.t.hint));
+    if(r.matches.length===1){
+      const c=r.matches[0], l=r.f&&r.f.last;
+      for(const x of ['Contacto: '+c.nombre+' · Tercero '+c.tercero, c.responsable?'Responsable asignado: '+c.responsable:'', l?'Último seguimiento: '+l.fecha.slice(0,10)+(l.responsable?' · '+l.responsable:''):'', l&&l.alerta?'Alerta de próximo seguimiento: '+l.alerta:'']) if(x) out.append(el('div',{class:'effi-lead-line'},x));
+      const open=el('button',{type:'button',class:'effi-secondary'},'Ver seguimientos en el CRM'); open.addEventListener('click',()=>window.open(LD.followupsUrl(c),'_blank','noopener')); out.append(open);
+    } else for(const m of r.matches.slice(0,5)) out.append(el('div',{class:'effi-lead-line'},m.nombre+' · Tercero '+m.tercero+(m.responsable?' · '+m.responsable:'')));
+  }
+  function leadSection(){
+    const box=el('div',{id:'effi-lead',class:'effi-lead'});
+    const tg=el('button',{type:'button',class:'effi-secondary'},leadOn?'✅ Modo leads activado':'⬜ Modo leads desactivado');
+    const area=el('div',{class:'effi-lead-area'}); area.style.display=leadOn?'':'none';
+    area.append(el('label',{},'Celular del lead'));
+    const phone=el('input',{id:'effi-lead-phone',placeholder:'Número con o sin indicativo',inputmode:'tel'}); area.append(phone);
+    const go=el('button',{type:'button',class:'effi-primary'},'Buscar contacto en el CRM'); area.append(go);
+    area.append(el('div',{id:'effi-lead-result',class:'effi-lead-result',role:'status'}));
+    tg.addEventListener('click',()=>{ leadOn=!leadOn; storageSet({effiLeadMode:leadOn}); tg.textContent=leadOn?'✅ Modo leads activado':'⬜ Modo leads desactivado'; area.style.display=leadOn?'':'none'; if(leadOn) leadPrefill(false); });
+    go.addEventListener('click',async()=>{
+      if(leadBusy) return; leadPrefill(false); leadBusy=true; go.textContent='Buscando…';
+      try{ renderLead(await leadSearch(phone.value)); }
+      catch(e){ const out=document.getElementById('effi-lead-result'); out.textContent=''; out.className='effi-lead-result effi-lead-blocked'; out.append(el('div',{class:'effi-lead-hint'},e.message||String(e))); }
+      finally{ leadBusy=false; go.textContent='Buscar contacto en el CRM'; }
+    });
+    box.append(tg,area); if(leadOn) leadPrefill(false); return box;
+  }
   function makePanel() {
     if(document.getElementById('effi-followup-root')) return;
     const root=el('div',{id:'effi-followup-root'});
@@ -254,6 +322,7 @@
     const prepare=el('button',{type:'button',class:'effi-primary'},'Preparar en CRM'); prepare.addEventListener('click',prepareCRM); body.append(prepare);
     const progress=el('div',{id:'effi-progress',role:'status'}); progress.append(el('span',{class:'effi-dot'}),el('div',{id:'effi-progress-text'})); body.append(progress);
     body.append(el('div',{id:'effi-status',role:'status'},statusText));
+    body.append(leadSection());
     body.addEventListener('input',onUserInput,true); body.addEventListener('change',onUserInput,true); panel.append(header,body); root.append(launcher,panel); document.documentElement.append(root); applyTheme();
     // Botón iluminado solo mientras el panel está abierto (cualquier forma de abrir/cerrar cambia la clase del panel).
     const syncLauncher=()=>launcher.classList.toggle('effi-open',!panel.classList.contains('effi-hidden'));
@@ -330,7 +399,7 @@
       }
       const typeField=document.getElementById('effi-type'); if(typeField) typeField.value='';
       const obsField=document.getElementById('effi-observation'); if(obsField){ clearTimeout(draftTimer); writeDraft(detectedName,obsField.value); obsField.value=OBS_TEMPLATE; }
-      dirty=false; lastSeg=null; doneInfo=null; showProgress(); updateEmpresaInfo();
+      dirty=false; lastSeg=null; doneInfo=null; showProgress(); updateEmpresaInfo(); try{leadOnChatChange();}catch(e){}
     }
     if(name) {
       const firstName=!detectedName; detectedName=name;
@@ -383,7 +452,7 @@
   }
   async function init(){
     if(!isEffiOrigin()) return;
-    const stored=await storageGet(['effiSettings']); settings={...(stored.effiSettings||{})};
+    const stored=await storageGet(['effiSettings','effiLeadMode']); settings={...(stored.effiSettings||{})}; leadOn=!!stored.effiLeadMode;
     // Solo la consola de atención muestra el botón/panel.
     // Clic fuera del cuadro del CRM (o Escape) lo cierra; clics dentro del panel o en su botón no.
     const closeIfOutside=e=>{
